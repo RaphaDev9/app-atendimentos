@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AMBIENTE, VERSAO } from './ambiente';
 import { PERFIS_DEMO, useAuth } from './auth/AuthProvider';
-import { PAPEL_ROTULO, type Permissoes } from './auth/permissoes';
+import { PAPEL_CURTO, PAPEL_ROTULO, type Permissoes } from './auth/permissoes';
 import { Vazio } from './components/ui';
 import { Link, useRota } from './router';
 import { DataProvider, useStore } from './store';
@@ -110,7 +110,7 @@ function Layout() {
               <span className="avatar">{iniciais(nomeExibido)}</span>
               <strong>{nomeExibido}</strong>
               {perfil!.nome && <span className="mudo-claro">{perfil!.email}</span>}
-              <span className={'status papel-' + perfil!.papel}>{PAPEL_ROTULO[perfil!.papel]}</span>
+              <span className={'status papel-' + perfil!.papel}>{PAPEL_CURTO[perfil!.papel]}</span>
               {modo === 'servidor' ? (
                 <button className="btn largo-total" onClick={sair}>Sair</button>
               ) : (
@@ -134,7 +134,7 @@ function Layout() {
           <span className="avatar pequeno">{iniciais(perfil!.nome || perfil!.email)}</span>
           <div className="usuario-info">
             <strong>{perfil!.nome || perfil!.email}</strong>
-            <small>{PAPEL_ROTULO[perfil!.papel]}</small>
+            <small>{PAPEL_CURTO[perfil!.papel]}</small>
           </div>
           {modo === 'servidor' && (
             <button className="btn fantasma sair" onClick={sair} title="Sair">Sair</button>

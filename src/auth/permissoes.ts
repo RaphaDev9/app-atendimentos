@@ -7,6 +7,14 @@ export const PAPEL_ROTULO: Record<Papel, string> = {
   pendente: 'Bloqueado',
 };
 
+/** Nome curto do nível, para o próprio usuário ver na sua conta. */
+export const PAPEL_CURTO: Record<Papel, string> = {
+  admin: 'Administrador',
+  profissional: 'Profissional',
+  responsavel: 'Responsável',
+  pendente: 'Bloqueado',
+};
+
 /** Usuário logado. */
 export interface Perfil {
   id: string;

@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthProvider';
-import { PAPEL_ROTULO } from '../auth/permissoes';
+import { PAPEL_CURTO } from '../auth/permissoes';
 import { Campo } from '../components/ui';
 import { supabase, traduzirErro } from '../data/supabase';
 import { AMBIENTE } from '../ambiente';
@@ -150,7 +150,7 @@ export function SemAcesso() {
       ) : (
         <p>
           Olá{perfil?.nome ? `, ${perfil.nome}` : ''}. Sua conta ({perfil?.email}) está como{' '}
-          <b>{perfil ? (perfil.ativo ? PAPEL_ROTULO[perfil.papel] : 'Desativada') : 'sem perfil'}</b>.
+          <b>{perfil ? (perfil.ativo ? PAPEL_CURTO[perfil.papel] : 'Desativada') : 'sem perfil'}</b>.
           Peça à coordenação para liberar seu acesso e depois clique em “Verificar de novo”.
         </p>
       )}
