@@ -1,41 +1,118 @@
-name: Publicar no GitHub Pages
+# Publica DOIS sites no mesmo GitHub Pages:
+#   produção → https://raphadev9.github.io/app-atendimentos/        (branch "producao")
+#   teste    → https://raphadev9.github.io/app-atendimentos/teste/  (branch "develop")
+#
+# - Push na develop: atualiza só o TESTE (produção é reconstruída igual, sem mudar).
+# - Release publicada (ex.: v0.2.0): pede APROVAÇÃO no ambiente "producao"; aprovada,
+#   a branch "producao" passa a apontar para essa versão e o site oficial é atualizado.
+# - Executar manualmente com uma versão (ex.: v0.1.0): também pede aprovação (serve para voltar versão).
+name: Publicar (teste e produção)
 
 on:
   push:
-    branches: [main]
+    branches: [develop]
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão para colocar em PRODUÇÃO (ex.: v0.1.0). Deixe vazio para só republicar.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
+  aprovar-producao:
+    name: Aprovar versão para produção
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.versao != '')
+    runs-on: ubuntu-latest
+    environment:
+      name: producao
+      url: https://raphadev9.github.io/app-atendimentos/
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Apontar a branch "producao" para a versão aprovada
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.versao }}
+        run: |
+          SHA=$(git rev-list -n 1 "refs/tags/$TAG")
+          echo "Versão $TAG → commit $SHA"
+          git push --force origin "$SHA:refs/heads/producao"
+
   build:
+    name: Gerar sites
+    needs: aprovar-producao
+    if: ${{ !cancelled() && needs.aprovar-producao.result != 'failure' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Descobrir de onde vem a produção
+        id: prod
+        run: |
+          if git ls-remote --exit-code --heads "https://github.com/${{ github.repository }}" producao > /dev/null; then
+            echo "ref=producao" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.prod.outputs.ref }}
+          path: prod
+          fetch-depth: 0
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+          path: teste
+
+      - uses: actions/setup-node@v7
         with:
           node-version: lts/*
           cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+          cache-dependency-path: '*/package-lock.json'
+
+      - name: Build da produção
+        working-directory: prod
+        run: |
+          npm ci
+          VITE_AMBIENTE=producao VITE_VERSAO="$(git describe --tags --always)" npm run build
+
+      - name: Build do teste
+        working-directory: teste
+        run: |
+          npm ci
+          VITE_AMBIENTE=teste VITE_VERSAO="develop-$(git rev-parse --short HEAD)" npm run build
+
+      - name: Montar o site (produção na raiz, teste em /teste/)
+        run: |
+          mkdir -p site/teste
+          cp -r prod/dist/. site/
+          cp -r teste/dist/. site/teste/
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: site
 
   deploy:
+    name: Publicar no GitHub Pages
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -1,3 +1,4 @@
+import { AMBIENTE, VERSAO } from './ambiente';
 import { Link, useRota } from './router';
 import { useStore } from './store';
 import { Painel } from './pages/Painel';
@@ -52,9 +53,21 @@ export function App() {
             </li>
           ))}
         </ul>
-        <p className="aviso-prototipo">Protótipo · dados salvos só neste navegador</p>
+        <p className="aviso-prototipo">
+          Protótipo · dados salvos só neste navegador
+          <br />
+          Versão {VERSAO}
+          {AMBIENTE !== 'producao' && ` · ${AMBIENTE}`}
+        </p>
       </nav>
-      <main className="conteudo">{pagina}</main>
+      <main className="conteudo">
+        {AMBIENTE === 'teste' && (
+          <div className="faixa-teste no-print" role="note">
+            AMBIENTE DE TESTE · versão {VERSAO} · os dados aqui são separados da versão oficial
+          </div>
+        )}
+        {pagina}
+      </main>
     </div>
   );
 }

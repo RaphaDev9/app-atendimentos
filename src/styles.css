@@ -218,3 +218,10 @@ a.linha-link:hover { background: #f8faf9; }
   .quebra-evitar, .tabela tr { break-inside: avoid; }
   .tag { border: none; padding: 0; color: #000 !important; background: none !important; font-weight: 400; }
 }
+
+/* Faixa do ambiente de teste */
+.faixa-teste {
+  background: repeating-linear-gradient(45deg, #fff4d6, #fff4d6 12px, #ffe9b0 12px, #ffe9b0 24px);
+  border: 1px solid #e8c766; color: #6b4b00; font-weight: 600; font-size: 0.85rem;
+  padding: 0.45rem 0.8rem; border-radius: 8px; margin-bottom: 1rem; text-align: center;
+}

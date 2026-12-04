@@ -13,6 +13,64 @@ npm run dev
 Abra http://localhost:5173. O app já vem com **dados fictícios de demonstração**.
 Em **Dados** você pode baixar/restaurar backup, recarregar a demonstração ou começar do zero.
 
+## Links
+
+| Ambiente | Endereço | Atualiza quando |
+|---|---|---|
+| **Produção** (oficial) | https://raphadev9.github.io/app-atendimentos/ | uma versão (Release) é **aprovada** |
+| **Teste** (homologação) | https://raphadev9.github.io/app-atendimentos/teste/ | qualquer envio na branch `develop` |
+| **Desenvolvimento** | http://localhost:5173 | na hora, enquanto `npm run dev` roda |
+
+O ambiente de teste mostra uma faixa amarela e guarda seus dados separados da produção.
+
+## Como trabalhar (fluxo de versões)
+
+**Branches**
+- `develop`: onde as mudanças são feitas. Tudo aqui vai para o link de **teste**.
+- `main`: código pronto para virar versão. Recebe a `develop` quando o teste foi aprovado.
+- `producao`: controlada pela automação; aponta para a última versão aprovada. **Não mexa nela à mão.**
+
+**1. Desenvolver e testar**
+```powershell
+git switch develop
+npm run dev
+```
+Faça as alterações, confira em http://localhost:5173 e envie:
+```powershell
+git add -A
+git commit -m "Descreva a mudança"
+git push
+```
+Em ~2 minutos o link de **teste** é atualizado. Acompanhe em *Actions* no GitHub.
+Anote a mudança em `CHANGELOG.md`, na seção *Não lançado*.
+
+**2. Lançar uma versão**
+Quando o teste estiver aprovado:
+```powershell
+git switch main
+git merge develop
+npm version minor
+git push --follow-tags
+git switch develop
+git merge main
+git push
+```
+(`npm version patch` para correções, `minor` para novidades, `major` para mudanças grandes;
+o comando ajusta o `package.json` e cria a tag, ex.: `v0.2.0`.)
+
+Depois, crie a Release no GitHub com o texto do CHANGELOG:
+*Releases → Draft a new release → escolha a tag → Publish release*
+(ou peça ao Claude Code: “lança a versão”).
+
+**3. Aprovar a publicação**
+A Release dispara a automação, que **para e espera sua aprovação**: você recebe um aviso do
+GitHub (e-mail/app). Abra *Actions → a execução → Review deployments → producao → Approve*.
+Só então o link oficial muda.
+
+**Voltar para uma versão anterior**
+*Actions → Publicar (teste e produção) → Run workflow* e informe a versão (ex.: `v0.1.0`).
+Também pede aprovação.
+
 ## O que já existe
 
 | Tela | Conteúdo |

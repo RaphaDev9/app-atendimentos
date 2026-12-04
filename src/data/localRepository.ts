@@ -2,8 +2,9 @@ import type { CollectionName, Db, ItemOf, Upsert } from '../types';
 import { uid } from '../utils';
 import type { Repository } from './repository';
 import { gerarDemonstracao } from './seed';
+import { CHAVE_ARMAZENAMENTO } from '../ambiente';
 
-const CHAVE = 'trilha:db';
+const CHAVE = CHAVE_ARMAZENAMENTO;
 const VERSAO_SCHEMA = 1;
 
 interface Armazenado extends Db {
