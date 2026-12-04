@@ -89,7 +89,7 @@ function Layout() {
           <label className="ver-como">
             <span>Ver como (demonstração)</span>
             <select value={perfil!.id} onChange={(e) => simular(e.target.value)}>
-              {PERFIS_DEMO.map((p) => <option key={p.id} value={p.id}>{PAPEL_ROTULO[p.papel]}</option>)}
+              {PERFIS_DEMO.map((p) => <option key={p.id} value={p.id}>{p.id === 'demo-novo' ? 'Usuário comum sem vínculo' : PAPEL_ROTULO[p.papel]}</option>)}
             </select>
           </label>
         )}

@@ -8,11 +8,12 @@
 --   admin         → tudo
 --   profissional  → vê todos os pacientes; cria/edita pacientes e metas;
 --                   registra sessões e edita só as próprias
---   responsavel   → (usuário comum) vê só os pacientes vinculados, sem notas clínicas
---   pendente      → conta criada sem convite: não vê nada até o admin liberar
+--   responsavel   → (usuário comum, PADRÃO para contas sem convite) vê só os pacientes
+--                   vinculados, sem notas clínicas. Sem vínculo, não vê nenhum paciente.
+--   pendente      → bloqueado manualmente pelo admin: não vê nada
 --
 -- O PRIMEIRO usuário a se cadastrar vira administrador automaticamente.
--- Os demais entram por CONVITE: o admin cadastra o e-mail e o papel na tela
+-- Os demais entram como USUÁRIO COMUM, ou com o papel do CONVITE: o admin cadastra o e-mail e o papel na tela
 -- "Usuários"; quando a pessoa cria a conta com esse e-mail, recebe o papel.
 -- =====================================================================
 
@@ -78,12 +79,14 @@ create table if not exists public.perfis (
   id               uuid primary key references auth.users(id) on delete cascade,
   email            text not null,
   nome             text not null default '',
-  papel            text not null default 'pendente' check (papel in ('admin', 'profissional', 'responsavel', 'pendente')),
+  papel            text not null default 'responsavel' check (papel in ('admin', 'profissional', 'responsavel', 'pendente')),
   profissional_id  text references public.profissionais(id) on delete set null,
   pacientes_ids    text[] not null default '{}',
   ativo            boolean not null default true,
   criado_em        timestamptz not null default now()
 );
+
+alter table public.perfis alter column papel set default 'responsavel';
 
 -- Convites: o admin pré-cadastra e-mail + papel; o papel é aplicado quando a conta é criada
 create table if not exists public.convites (
@@ -151,9 +154,10 @@ begin
   end loop;
 end $$;
 
--- Profissionais: qualquer usuário liberado vê (nomes aparecem nos relatórios); só admin altera
+-- Profissionais: equipe e responsáveis com vínculo veem (nomes aparecem nos relatórios); só admin altera
+-- (usuário comum só vê a equipe depois de ter algum paciente vinculado)
 create policy prof_ver on public.profissionais for select
-  using (public.meu_papel() in ('admin', 'profissional', 'responsavel'));
+  using (public.eh_equipe() or cardinality(public.meus_pacientes()) > 0);
 create policy prof_admin on public.profissionais for all
   using (public.meu_papel() = 'admin') with check (public.meu_papel() = 'admin');
 
@@ -210,7 +214,7 @@ grant select on public.sessoes_familia to authenticated;
 
 -- ---------- Gatilhos ----------------------------------------------------
 
--- Ao criar conta: 1º usuário = admin; com convite = papel do convite; sem convite = pendente
+-- Ao criar conta: 1º usuário = admin; com convite = papel do convite; sem convite = usuário comum (responsavel, sem pacientes)
 create or replace function public.ao_criar_usuario() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -232,7 +236,7 @@ begin
     delete from public.convites where email = c.email;
   else
     insert into public.perfis (id, email, nome, papel)
-    values (new.id, lower(new.email), coalesce(new.raw_user_meta_data ->> 'nome', ''), 'pendente');
+    values (new.id, lower(new.email), coalesce(new.raw_user_meta_data ->> 'nome', ''), 'responsavel');
   end if;
   return new;
 end $$;

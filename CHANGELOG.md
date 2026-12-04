@@ -15,6 +15,8 @@ Formato: [versionamento semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR
 ### Alterado
 - Profissionais registram sessões sempre em seu próprio nome e só editam as próprias.
 - Responsáveis veem atividades, orientações e evolução nas metas, sem as anotações clínicas.
+- Contas criadas sem convite entram como usuário comum (nível mais baixo), sem paciente vinculado.
+- Convites usam "Usuário comum" como nível padrão.
 
 ## [v0.1.0] – 2026-12-04
 Primeira versão do protótipo.

@@ -4,7 +4,7 @@ export const PAPEL_ROTULO: Record<Papel, string> = {
   admin: 'Administrador',
   profissional: 'Profissional',
   responsavel: 'Responsável (usuário comum)',
-  pendente: 'Aguardando liberação',
+  pendente: 'Bloqueado',
 };
 
 /** Usuário logado. */

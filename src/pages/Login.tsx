@@ -77,7 +77,7 @@ export function Login() {
       <h1>{modo === 'entrar' ? 'Entrar' : modo === 'criar' ? 'Primeiro acesso' : 'Recuperar senha'}</h1>
       {modo === 'criar' && (
         <p className="mudo pequeno">
-          Use o e-mail que a coordenação cadastrou para você. Sem convite, a conta fica aguardando liberação.
+          Se a coordenação te convidou, use o mesmo e-mail do convite. Sem convite, a conta é criada como usuário comum e você verá os pacientes depois que a coordenação fizer o vínculo.
         </p>
       )}
       <form className="form-login" onSubmit={enviar}>

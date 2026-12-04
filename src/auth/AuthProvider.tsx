@@ -8,6 +8,7 @@ export const PERFIS_DEMO: Perfil[] = [
   { id: 'demo-admin', email: 'admin@exemplo.com', nome: 'Coordenação (demo)', papel: 'admin', profissionalId: null, pacientesIds: [], ativo: true },
   { id: 'demo-prof', email: 'ana@exemplo.com', nome: 'Ana Ribeiro (demo)', papel: 'profissional', profissionalId: 'prof-1', pacientesIds: [], ativo: true },
   { id: 'demo-resp', email: 'mariana@exemplo.com', nome: 'Mariana, mãe do Lucas (demo)', papel: 'responsavel', profissionalId: null, pacientesIds: ['pac-1'], ativo: true },
+  { id: 'demo-novo', email: 'novo@exemplo.com', nome: 'Conta nova sem convite (demo)', papel: 'responsavel', profissionalId: null, pacientesIds: [], ativo: true },
 ];
 
 interface AuthCtx {

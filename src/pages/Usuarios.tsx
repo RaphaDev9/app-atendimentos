@@ -59,7 +59,7 @@ export function Usuarios() {
     a.papel === 'profissional' ? nomeProf(a.profissionalId) ?? <span className="erro-texto">sem vínculo com a equipe</span>
       : a.papel === 'responsavel' ? (a.pacientesIds.length ? nomesPac(a.pacientesIds) : <span className="erro-texto">nenhum paciente</span>)
         : '—';
-  const pendentes = perfis.filter((p) => p.papel === 'pendente');
+  const semVinculo = perfis.filter((p) => p.ativo && p.papel === 'responsavel' && p.pacientesIds.length === 0);
 
   return (
     <>
@@ -70,9 +70,9 @@ export function Usuarios() {
       />
       {erro && <p className="erro">{erro}</p>}
 
-      {pendentes.length > 0 && (
+      {semVinculo.length > 0 && (
         <p className="alerta">
-          {pendentes.length === 1 ? '1 pessoa criou conta e aguarda' : `${pendentes.length} pessoas criaram conta e aguardam`} liberação. Clique em “Editar” para definir o acesso.
+          {semVinculo.length === 1 ? '1 conta de usuário comum está' : `${semVinculo.length} contas de usuário comum estão`} sem paciente vinculado (não veem nenhum dado). Clique em “Editar” para vincular pacientes ou mudar o nível de acesso.
         </p>
       )}
 
@@ -160,17 +160,17 @@ function AcessoModal({ tipo, inicial, ehVoce, aoFechar, aoSalvar }: {
 }) {
   const { db } = useStore();
   const [f, setF] = useState<Acesso>(
-    inicial ?? { email: '', nome: '', papel: 'profissional', profissionalId: null, pacientesIds: [], ativo: true },
+    inicial ?? { email: '', nome: '', papel: 'responsavel', profissionalId: null, pacientesIds: [], ativo: true },
   );
   const [erro, setErro] = useState('');
   const set = <K extends keyof Acesso>(k: K, v: Acesso[K]) => setF((x) => ({ ...x, [k]: v }));
-  const papeis: Papel[] = tipo === 'convite' ? ['admin', 'profissional', 'responsavel'] : ['admin', 'profissional', 'responsavel', 'pendente'];
+  const papeis: Papel[] = tipo === 'convite' ? ['responsavel', 'profissional', 'admin'] : ['responsavel', 'profissional', 'admin', 'pendente'];
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (ehVoce && (f.papel !== 'admin' || !f.ativo) && !confirm('Você está tirando o seu próprio acesso de administrador. Continuar?')) return;
     if (f.papel === 'profissional' && !f.profissionalId) return setErro('Escolha qual profissional da equipe é esta pessoa.');
-    if (f.papel === 'responsavel' && f.pacientesIds.length === 0) return setErro('Escolha ao menos um paciente.');
+
     try {
       await aoSalvar({
         ...f,
@@ -207,7 +207,8 @@ function AcessoModal({ tipo, inicial, ehVoce, aoFechar, aoSalvar }: {
           {f.papel === 'admin' && 'Acesso total: pacientes, sessões, equipe, usuários e backup.'}
           {f.papel === 'profissional' && 'Vê todos os pacientes; cria e edita pacientes e metas; registra sessões e edita só as próprias.'}
           {f.papel === 'responsavel' && 'Vê apenas os pacientes marcados abaixo: metas, progressão, atividades, orientações e relatórios. Não vê as anotações clínicas.'}
-          {f.papel === 'pendente' && 'Sem acesso a nenhum dado.'}
+          {f.papel === 'pendente' && 'Conta bloqueada: sem acesso a nenhum dado.'}
+          {f.papel === 'responsavel' && f.pacientesIds.length === 0 && ' Sem paciente marcado, a pessoa entra mas não vê nenhum dado.'}
         </p>
         {f.papel === 'profissional' && (
           <Campo rotulo="Quem é na equipe" largo dica="As sessões registradas por esta pessoa ficam no nome deste profissional.">

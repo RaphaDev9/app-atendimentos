@@ -33,7 +33,9 @@ export function Pacientes() {
         </label>
       </div>
       {lista.length === 0 ? (
-        <Vazio>Nenhum paciente encontrado.</Vazio>
+        <Vazio>{pode.familia && db.pacientes.length === 0
+          ? 'Ainda não há nenhum paciente vinculado à sua conta. Assim que a coordenação fizer o vínculo, o acompanhamento aparece aqui.'
+          : 'Nenhum paciente encontrado.'}</Vazio>
       ) : (
         <div className="grade-cartoes">
           {lista.map((p) => {

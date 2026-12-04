@@ -89,7 +89,9 @@ não só na tela: mesmo quem tentar acessar o banco diretamente só recebe o que
 2. O administrador vai em **Usuários → Convidar pessoa**, informa e-mail e nível de acesso
    (e o vínculo: qual profissional da equipe é, ou quais pacientes o responsável acompanha).
 3. A pessoa abre o app → **Primeiro acesso: criar conta** com o mesmo e-mail → confirma pelo link do e-mail.
-4. Quem criar conta sem convite fica **aguardando liberação** (não vê nada) até o administrador definir o acesso.
+4. Quem criar conta **sem convite** entra como **usuário comum** (o nível mais baixo), sem paciente vinculado:
+   não vê nenhum dado até o administrador vincular pacientes ou mudar o nível. Para bloquear
+   uma conta, use o nível **Bloqueado** ou desmarque **Conta ativa**.
 
 Sem Supabase configurado, o app roda em **modo demonstração**: sem login, dados no navegador
 e um seletor **“Ver como”** no menu para experimentar cada nível de acesso.
