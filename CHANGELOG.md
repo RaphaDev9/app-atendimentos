@@ -17,6 +17,8 @@ Formato: [versionamento semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR
 - Responsáveis veem atividades, orientações e evolução nas metas, sem as anotações clínicas.
 - Contas criadas sem convite entram como usuário comum (nível mais baixo), sem paciente vinculado.
 - Convites usam "Usuário comum" como nível padrão.
+- Celular: barra com menu hambúrguer à esquerda (opções uma abaixo da outra), logo no centro e conta à direita.
+- Nova fonte Plus Jakarta Sans, embutida no app (sem depender de serviços externos).
 
 ## [v0.1.0] – 2026-12-04
 Primeira versão do protótipo.

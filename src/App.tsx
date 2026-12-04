@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AMBIENTE, VERSAO } from './ambiente';
 import { PERFIS_DEMO, useAuth } from './auth/AuthProvider';
 import { PAPEL_ROTULO, type Permissoes } from './auth/permissoes';
@@ -54,17 +54,72 @@ function Layout() {
   const { partes, query } = useRota();
   const { perfil, pode, sair, modo, simular } = useAuth();
   const { carregando, erro } = useStore();
+  // No celular: qual painel da barra superior está aberto (menu ou conta)
+  const [aberto, setAberto] = useState<'menu' | 'conta' | null>(null);
+  const fechar = () => setAberto(null);
+  const alternar = (p: 'menu' | 'conta') => setAberto((x) => (x === p ? null : p));
+
+  // Fecha ao trocar de página e com a tecla Esc; trava a rolagem do fundo enquanto aberto
+  const rotaAtual = partes.join('/');
+  useEffect(() => setAberto(null), [rotaAtual]);
+  useEffect(() => {
+    if (!aberto) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setAberto(null);
+    window.addEventListener('keydown', esc);
+    document.body.classList.add('menu-aberto');
+    return () => {
+      window.removeEventListener('keydown', esc);
+      document.body.classList.remove('menu-aberto');
+    };
+  }, [aberto]);
+
+  const nomeExibido = perfil!.nome || perfil!.email;
 
   return (
     <div className="layout">
-      <nav className="lateral no-print">
-        <div className="marca">
-          <span className="logo">⟿</span>
-          <div>
-            <strong>Trilha</strong>
-            <small>evolução terapêutica</small>
+      {aberto && <div className="menu-fundo no-print" onClick={fechar} />}
+      <nav className={'lateral no-print' + (aberto === 'menu' ? ' aberto' : '')}>
+        <div className="topo-lateral">
+          <button
+            className="hamburguer"
+            onClick={() => alternar('menu')}
+            aria-label={aberto === 'menu' ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={aberto === 'menu'}
+            aria-controls="menu-principal"
+          >
+            <span /><span /><span />
+          </button>
+          <div className="marca">
+            <span className="logo">⟿</span>
+            <div>
+              <strong>Trilha</strong>
+              <small>evolução terapêutica</small>
+            </div>
           </div>
+          <button
+            className="botao-conta"
+            onClick={() => alternar('conta')}
+            aria-label={`Minha conta: ${nomeExibido}`}
+            aria-expanded={aberto === 'conta'}
+            aria-controls="painel-conta"
+          >
+            <span className="avatar pequeno">{iniciais(nomeExibido)}</span>
+          </button>
+          {aberto === 'conta' && (
+            <div className="painel-conta" id="painel-conta" role="dialog" aria-label="Minha conta">
+              <span className="avatar">{iniciais(nomeExibido)}</span>
+              <strong>{nomeExibido}</strong>
+              {perfil!.nome && <span className="mudo-claro">{perfil!.email}</span>}
+              <span className={'status papel-' + perfil!.papel}>{PAPEL_ROTULO[perfil!.papel]}</span>
+              {modo === 'servidor' ? (
+                <button className="btn largo-total" onClick={sair}>Sair</button>
+              ) : (
+                <span className="mudo-claro pequeno">Demonstração: troque o perfil em “Ver como”, no menu.</span>
+              )}
+            </div>
+          )}
         </div>
+        <div className="menu-corpo" id="menu-principal">
         <ul>
           {MENU.filter((m) => m.visivel(pode)).map((m) => (
             <li key={m.rotulo + m.to}>
@@ -99,6 +154,7 @@ function Layout() {
           Versão {VERSAO}
           {AMBIENTE !== 'producao' && ` · ${AMBIENTE}`}
         </p>
+        </div>
       </nav>
       <main className="conteudo">
         {AMBIENTE === 'teste' && (

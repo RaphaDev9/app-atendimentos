@@ -10,12 +10,17 @@
   --perigo: #b4453a;
   --raio: 10px;
   --sombra: 0 1px 2px rgba(20, 40, 35, 0.06), 0 2px 8px rgba(20, 40, 35, 0.04);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--texto);
   background: var(--fundo);
   font-size: 15px;
-  line-height: 1.45;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
+
+
 
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -195,15 +200,21 @@ a.linha-link:hover { background: #f8faf9; }
 /* Responsivo */
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; }
-  .lateral { position: sticky; height: auto; flex-direction: row; align-items: center; padding: 0.5rem; z-index: 5; overflow-x: auto; }
-  .marca { padding: 0 0.6rem 0 0.2rem; }
-  .marca small, .aviso-prototipo { display: none; }
-  .lateral ul { flex-direction: row; }
-  .lateral a { padding: 0.45rem 0.6rem; white-space: nowrap; }
   .conteudo { padding: 1rem; }
   .grade-2, .form { grid-template-columns: 1fr; }
   .relatorio { padding: 1.2rem; }
 }
+
+/* Tipografia (fica depois das regras de componentes para prevalecer) */
+h1, h2, h3, .marca strong, .stat-valor { letter-spacing: -0.02em; }
+h1 { font-weight: 700; }
+h2, h3 { font-weight: 650; }
+strong, b { font-weight: 650; }
+.btn, .segmentado button, .abas a, .lateral a, .tag, .status { font-weight: 550; }
+/* Números alinhados em tabelas, indicadores e datas */
+.stat-valor, .tabela, .dados, .lt-topo, .grafico { font-variant-numeric: tabular-nums; }
+.stat-valor { font-weight: 700; }
+.tabela th { letter-spacing: 0.02em; text-transform: uppercase; font-size: 0.72rem; }
 
 /* Impressão */
 @media print {
@@ -260,9 +271,55 @@ a.linha-link:hover { background: #f8faf9; }
 .status.papel-pendente { background: #fbefd9; color: #8a5a0a; }
 td.acoes { display: flex; gap: 0.3rem; }
 
+/* Menu: no computador fica fixo na lateral; no celular vira barra com botão hambúrguer */
+.topo-lateral { display: flex; align-items: center; justify-content: space-between; }
+.menu-corpo { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.hamburguer, .botao-conta, .painel-conta { display: none; }
+.menu-fundo { display: none; }
+
 @media (max-width: 860px) {
-  .usuario { margin-top: 0; border-top: none; padding: 0 0.4rem; }
-  .usuario-info { display: none; }
-  .ver-como { flex-direction: row; align-items: center; padding: 0 0.4rem; }
-  .ver-como span { display: none; }
+  .lateral { position: sticky; top: 0; height: auto; padding: 0.5rem 0.8rem; z-index: 20; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+  /* Barra: hambúrguer à esquerda, logo no centro, conta à direita */
+  .topo-lateral { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+  .topo-lateral .marca { padding: 0.2rem 0; justify-self: center; }
+  .botao-conta {
+    display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    background: none; border: none; border-radius: 50%; cursor: pointer;
+  }
+  .botao-conta:hover .avatar, .botao-conta:focus-visible .avatar, .botao-conta[aria-expanded='true'] .avatar { box-shadow: 0 0 0 2px #7fd1bf; }
+  .botao-conta:focus-visible { outline: none; }
+  .painel-conta {
+    display: flex; flex-direction: column; align-items: center; gap: 0.35rem; text-align: center;
+    position: absolute; top: calc(100% + 6px); right: 0.6rem; width: min(280px, calc(100vw - 1.2rem));
+    background: #fff; color: var(--texto); border-radius: 12px; padding: 1.1rem; z-index: 25;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  }
+  .painel-conta strong { font-size: 1rem; word-break: break-word; }
+  .painel-conta .mudo-claro { color: var(--mudo); font-size: 0.85rem; word-break: break-all; }
+  .painel-conta .btn { margin-top: 0.5rem; }
+  /* No celular a conta fica no ícone da direita, não dentro do menu */
+  .menu-corpo .usuario { display: none; }
+  .topo-lateral .marca small { display: none; }
+  .hamburguer {
+    display: inline-flex; flex-direction: column; justify-content: center; gap: 5px;
+    width: 44px; height: 44px; padding: 0 11px; background: none; border: none; border-radius: 8px; cursor: pointer;
+  }
+  .hamburguer:hover, .hamburguer:focus-visible { background: rgba(255, 255, 255, 0.1); outline: none; }
+  .hamburguer span { display: block; height: 2px; border-radius: 2px; background: #fff; transition: transform 0.2s, opacity 0.2s; }
+  .lateral.aberto .hamburguer span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .lateral.aberto .hamburguer span:nth-child(2) { opacity: 0; }
+  .lateral.aberto .hamburguer span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  /* Opções uma abaixo da outra, abrindo sob a barra */
+  .menu-corpo { display: none; }
+  .lateral.aberto .menu-corpo {
+    display: flex; position: absolute; left: 0; right: 0; top: 100%;
+    background: #18332d; padding: 0.4rem 0.8rem 1rem; max-height: calc(100vh - 60px); overflow-y: auto;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
+  }
+  .lateral ul { gap: 2px; }
+  .lateral a { padding: 0.8rem 0.8rem; font-size: 1rem; }
+  .usuario { margin-top: 0.6rem; }
+  .menu-fundo { display: block; position: fixed; inset: 0; background: rgba(10, 20, 18, 0.45); z-index: 15; }
+  body.menu-aberto { overflow: hidden; }
 }

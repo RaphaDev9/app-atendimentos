@@ -54,7 +54,8 @@ export function idade(dataNascimento: string): string {
 }
 
 export function iniciais(nome: string): string {
-  const partes = nome.trim().split(/\s+/);
+  // só palavras que começam com letra (ignora "(demo)", números, e-mails com símbolos etc.)
+  const partes = nome.trim().split(/[\s@.]+/).filter((p) => /^\p{L}/u.test(p));
   return ((partes[0]?.[0] ?? '') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
 }
 
