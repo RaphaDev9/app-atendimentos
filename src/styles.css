@@ -324,3 +324,11 @@ td.acoes { display: flex; gap: 0.3rem; }
   .menu-fundo { display: block; position: fixed; inset: 0; background: rgba(10, 20, 18, 0.45); z-index: 15; }
   body.menu-aberto { overflow: hidden; }
 }
+
+/* Confirmação de senha */
+input.campo-ok { border-color: #3a9a5b; }
+input.campo-erro { border-color: var(--perigo); }
+input.campo-erro:focus { outline-color: var(--perigo); }
+.status-senha { font-size: 0.8rem; font-weight: 550; min-height: 1.1em; }
+.status-senha.iguais { color: #24763f; }
+.status-senha.diferentes { color: var(--perigo); }

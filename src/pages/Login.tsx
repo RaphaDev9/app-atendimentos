@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { PAPEL_CURTO } from '../auth/permissoes';
 import { Campo } from '../components/ui';
@@ -28,11 +28,55 @@ function Moldura({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Senha + confirmação. Avisa enquanto digita se as duas são diferentes e
+ * impede o envio do formulário (validação nativa do navegador) até baterem.
+ */
+function SenhaComConfirmacao({ senha, setSenha, confirmacao, setConfirmacao, rotulo = 'Senha', autoFocus }: {
+  senha: string;
+  setSenha: (v: string) => void;
+  confirmacao: string;
+  setConfirmacao: (v: string) => void;
+  rotulo?: string;
+  autoFocus?: boolean;
+}) {
+  const campoConfirmacao = useRef<HTMLInputElement>(null);
+  const preenchida = confirmacao.length > 0;
+  const iguais = senha === confirmacao;
+
+  useEffect(() => {
+    campoConfirmacao.current?.setCustomValidity(preenchida && !iguais ? 'As senhas não são iguais.' : '');
+  }, [preenchida, iguais]);
+
+  return (
+    <>
+      <Campo rotulo={rotulo} dica="Mínimo de 8 caracteres.">
+        <input
+          type="password" required minLength={8} value={senha} autoFocus={autoFocus}
+          onChange={(e) => setSenha(e.target.value)} autoComplete="new-password"
+        />
+      </Campo>
+      <Campo rotulo={`Confirmar ${rotulo.toLowerCase()}`}>
+        <input
+          ref={campoConfirmacao} type="password" required value={confirmacao}
+          onChange={(e) => setConfirmacao(e.target.value)} autoComplete="new-password"
+          aria-invalid={preenchida && !iguais} aria-describedby="status-confirmacao"
+          className={preenchida ? (iguais ? 'campo-ok' : 'campo-erro') : ''}
+        />
+        <span id="status-confirmacao" className={'status-senha ' + (iguais ? 'iguais' : 'diferentes')} aria-live="polite">
+          {preenchida && (iguais ? '✓ As senhas são iguais' : '✕ As senhas não são iguais')}
+        </span>
+      </Campo>
+    </>
+  );
+}
+
 export function Login() {
   const [modo, setModo] = useState<Modo>('entrar');
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [confirmacao, setConfirmacao] = useState('');
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -41,11 +85,13 @@ export function Login() {
     setModo(m);
     setErro('');
     setAviso('');
+    setConfirmacao('');
   }
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
+    if (modo === 'criar' && senha !== confirmacao) return setErro('As senhas não são iguais. Digite a mesma senha nos dois campos.');
     setErro('');
     setAviso('');
     setEnviando(true);
@@ -89,13 +135,13 @@ export function Login() {
         <Campo rotulo="E-mail">
           <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus />
         </Campo>
-        {modo !== 'esqueci' && (
-          <Campo rotulo="Senha" dica={modo === 'criar' ? 'Mínimo de 8 caracteres.' : undefined}>
-            <input
-              type="password" required minLength={modo === 'criar' ? 8 : undefined} value={senha}
-              onChange={(e) => setSenha(e.target.value)} autoComplete={modo === 'criar' ? 'new-password' : 'current-password'}
-            />
+        {modo === 'entrar' && (
+          <Campo rotulo="Senha">
+            <input type="password" required value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" />
           </Campo>
+        )}
+        {modo === 'criar' && (
+          <SenhaComConfirmacao senha={senha} setSenha={setSenha} confirmacao={confirmacao} setConfirmacao={setConfirmacao} />
         )}
         {erro && <p className="erro">{erro}</p>}
         {aviso && <p className="alerta">{aviso}</p>}
@@ -116,10 +162,12 @@ export function Login() {
 export function NovaSenha() {
   const { concluirRecuperacao } = useAuth();
   const [senha, setSenha] = useState('');
+  const [confirmacao, setConfirmacao] = useState('');
   const [erro, setErro] = useState('');
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
+    if (senha !== confirmacao) return setErro('As senhas não são iguais. Digite a mesma senha nos dois campos.');
     const { error } = await supabase!.auth.updateUser({ password: senha });
     if (error) setErro(traduzirErro(error));
     else concluirRecuperacao();
@@ -129,9 +177,10 @@ export function NovaSenha() {
     <Moldura>
       <h1>Nova senha</h1>
       <form className="form-login" onSubmit={enviar}>
-        <Campo rotulo="Nova senha" dica="Mínimo de 8 caracteres.">
-          <input type="password" required minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" autoFocus />
-        </Campo>
+        <SenhaComConfirmacao
+          rotulo="Nova senha" autoFocus
+          senha={senha} setSenha={setSenha} confirmacao={confirmacao} setConfirmacao={setConfirmacao}
+        />
         {erro && <p className="erro">{erro}</p>}
         <button className="btn primario largo-total">Salvar nova senha</button>
       </form>
