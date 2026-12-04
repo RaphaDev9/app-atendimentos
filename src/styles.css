@@ -199,7 +199,8 @@ a.linha-link:hover { background: #f8faf9; }
 
 /* Responsivo */
 @media (max-width: 860px) {
-  .layout { grid-template-columns: 1fr; }
+  /* barra com altura própria; a sobra de altura da tela fica com o conteúdo (evita a barra esticar em páginas curtas) */
+  .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .conteudo { padding: 1rem; }
   .grade-2, .form { grid-template-columns: 1fr; }
   .relatorio { padding: 1.2rem; }
