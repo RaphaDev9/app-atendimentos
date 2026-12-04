@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useStore } from '../store';
+import { useAuth } from '../auth/AuthProvider';
 import { AreaTag, Cabecalho, Campo, Modal, Vazio } from '../components/ui';
 import { Link, navegar } from '../router';
 import type { Paciente, Upsert } from '../types';
@@ -7,6 +8,7 @@ import { fmtData, idade, iniciais } from '../utils';
 
 export function Pacientes() {
   const { db } = useStore();
+  const { pode } = useAuth();
   const [busca, setBusca] = useState('');
   const [mostrarInativos, setMostrarInativos] = useState(false);
   const [novo, setNovo] = useState(false);
@@ -20,9 +22,9 @@ export function Pacientes() {
   return (
     <>
       <Cabecalho
-        titulo="Pacientes"
+        titulo={pode.familia ? 'Acompanhamento' : 'Pacientes'}
         subtitulo={`${db.pacientes.filter((p) => p.ativo).length} em atendimento`}
-        acoes={<button className="btn primario" onClick={() => setNovo(true)}>＋ Novo paciente</button>}
+        acoes={pode.editarPacientes && <button className="btn primario" onClick={() => setNovo(true)}>＋ Novo paciente</button>}
       />
       <div className="filtros">
         <input type="search" placeholder="Buscar por nome ou diagnóstico…" value={busca} onChange={(e) => setBusca(e.target.value)} />

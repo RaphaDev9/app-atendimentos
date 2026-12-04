@@ -1,4 +1,5 @@
 import { useStore } from '../store';
+import { useAuth } from '../auth/AuthProvider';
 import { AreaTag, Cabecalho, Card, Stat, Vazio } from '../components/ui';
 import { Link } from '../router';
 import { PRESENCA_ROTULO } from '../constants';
@@ -6,6 +7,7 @@ import { addDias, diasEntre, fmtData, hoje } from '../utils';
 
 export function Painel() {
   const { db } = useStore();
+  const { pode } = useAuth();
   const h = hoje();
   const mes = h.slice(0, 7);
   const ativos = db.pacientes.filter((p) => p.ativo);
@@ -32,7 +34,7 @@ export function Painel() {
       <Cabecalho
         titulo="Painel"
         subtitulo="Visão geral dos atendimentos da equipe"
-        acoes={<Link to="/sessoes/nova" className="btn primario">＋ Registrar sessão</Link>}
+        acoes={pode.registrarSessao && <Link to="/sessoes/nova" className="btn primario">＋ Registrar sessão</Link>}
       />
       <div className="stats">
         <Stat rotulo="Pacientes ativos" valor={ativos.length} />
@@ -48,7 +50,7 @@ export function Painel() {
             <ul className="lista">
               {recentes.map((s) => (
                 <li key={s.id}>
-                  <Link to={`/sessoes/${s.id}`} className="linha-link">
+                  <Link to={`/pacientes/${s.pacienteId}?aba=sessoes`} className="linha-link">
                     <div>
                       <strong>{nomePac(s.pacienteId)}</strong>
                       <span className="mudo"> · {nomeProf(s.profissionalId)}</span>

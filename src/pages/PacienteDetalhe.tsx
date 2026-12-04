@@ -4,6 +4,7 @@ import { AREAS, ENGAJAMENTO_ROTULO, NIVEIS, PRESENCA_ROTULO, STATUS_META_ROTULO,
 import { AreaTag, BarraNivel, Cabecalho, Campo, Card, Modal, Stat, Vazio } from '../components/ui';
 import { GraficoLinha } from '../components/GraficoLinha';
 import { Link, navegar } from '../router';
+import { useAuth } from '../auth/AuthProvider';
 import { PacienteFormModal } from './Pacientes';
 import { fmtVariacao, frequencia, resumoMeta, seriesPorArea } from '../analise';
 import type { Meta, Upsert } from '../types';
@@ -18,6 +19,7 @@ const ABAS = [
 
 export function PacienteDetalhe({ id, aba }: { id: string; aba: string }) {
   const { db, remover } = useStore();
+  const { pode } = useAuth();
   const [editando, setEditando] = useState(false);
   const p = db.pacientes.find((x) => x.id === id);
   if (!p) return <Vazio>Paciente não encontrado. <Link to="/pacientes">Voltar</Link></Vazio>;
@@ -38,7 +40,7 @@ export function PacienteDetalhe({ id, aba }: { id: string; aba: string }) {
         subtitulo={<>{idade(p.dataNascimento)} · {p.diagnosticos || 'sem diagnóstico informado'}{!p.ativo && ' · INATIVO'}</>}
         acoes={
           <>
-            <Link to={`/sessoes/nova?paciente=${id}`} className="btn primario">＋ Registrar sessão</Link>
+            {pode.registrarSessao && <Link to={`/sessoes/nova?paciente=${id}`} className="btn primario">＋ Registrar sessão</Link>}
             <Link to={`/relatorios?paciente=${id}`} className="btn">Relatório</Link>
           </>
         }
@@ -53,7 +55,10 @@ export function PacienteDetalhe({ id, aba }: { id: string; aba: string }) {
 
       {aba === 'resumo' && (
         <div className="grade-2">
-          <Card titulo="Dados" acoes={<><button className="btn pequeno" onClick={() => setEditando(true)}>Editar</button><button className="btn pequeno perigo" onClick={excluir}>Excluir</button></>}>
+          <Card titulo="Dados" acoes={<>
+            {pode.editarPacientes && <button className="btn pequeno" onClick={() => setEditando(true)}>Editar</button>}
+            {pode.excluirPacientes && <button className="btn pequeno perigo" onClick={excluir}>Excluir</button>}
+          </>}>
             <dl className="dados">
               <dt>Nascimento</dt><dd>{fmtData(p.dataNascimento)}</dd>
               <dt>Responsável</dt><dd>{p.responsavel || '-'}</dd>
@@ -173,6 +178,7 @@ function TabelaMetas({ metas, aoEditar }: { metas: Meta[]; aoEditar?: (m: Meta) 
 
 function AbaMetas({ pacienteId }: { pacienteId: string }) {
   const { db } = useStore();
+  const { pode } = useAuth();
   const [editando, setEditando] = useState<Meta | 'nova' | null>(null);
   const metas = db.metas.filter((m) => m.pacienteId === pacienteId);
   const grupos: { titulo: string; metas: Meta[] }[] = [
@@ -182,12 +188,14 @@ function AbaMetas({ pacienteId }: { pacienteId: string }) {
   ];
   return (
     <>
-      <div className="barra-acoes">
-        <button className="btn primario" onClick={() => setEditando('nova')}>＋ Nova meta</button>
-      </div>
+      {pode.editarMetas && (
+        <div className="barra-acoes">
+          <button className="btn primario" onClick={() => setEditando('nova')}>＋ Nova meta</button>
+        </div>
+      )}
       {grupos.map((g) => g.metas.length > 0 && (
         <Card key={g.titulo} titulo={`${g.titulo} (${g.metas.length})`}>
-          <TabelaMetas metas={g.metas} aoEditar={setEditando} />
+          <TabelaMetas metas={g.metas} aoEditar={pode.editarMetas ? setEditando : undefined} />
         </Card>
       ))}
       {metas.length === 0 && <Vazio>Nenhuma meta cadastrada. Metas permitem medir a progressão sessão a sessão.</Vazio>}
@@ -261,6 +269,7 @@ function MetaFormModal({ pacienteId, inicial, aoFechar }: { pacienteId: string; 
 
 function ListaSessoes({ pacienteId }: { pacienteId: string }) {
   const { db } = useStore();
+  const { pode } = useAuth();
   const [area, setArea] = useState('');
   const sessoes = db.sessoes
     .filter((s) => s.pacienteId === pacienteId && (!area || s.area === area))
@@ -288,7 +297,7 @@ function ListaSessoes({ pacienteId }: { pacienteId: string }) {
                 <AreaTag area={s.area} />
                 <span className="mudo">{prof?.nome} · {s.duracaoMin} min</span>
                 {s.presenca !== 'presente' && <span className="status pausada">{PRESENCA_ROTULO[s.presenca]}</span>}
-                <Link to={`/sessoes/${s.id}`} className="btn pequeno no-print">Abrir</Link>
+                {pode.editarSessao(s) && <Link to={`/sessoes/${s.id}`} className="btn pequeno no-print">Editar</Link>}
               </div>
               {s.presenca === 'presente' && (
                 <div className="lt-corpo">

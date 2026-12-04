@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
-import { repo } from '../data';
+
 import { useStore } from '../store';
 import { Cabecalho, Card } from '../components/ui';
 import type { Db } from '../types';
 import { hoje } from '../utils';
 
 export function Configuracoes() {
-  const { db, recarregar } = useStore();
+  const { db, recarregar, repo } = useStore();
   const arquivo = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState('');
 

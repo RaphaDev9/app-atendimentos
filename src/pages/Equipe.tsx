@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useStore } from '../store';
+import { useAuth } from '../auth/AuthProvider';
 import { AREAS, type AreaId } from '../constants';
 import { AreaTag, Cabecalho, Campo, Card, Modal, Vazio } from '../components/ui';
 import type { Profissional, Upsert } from '../types';
@@ -7,6 +8,7 @@ import { addDias, hoje, iniciais } from '../utils';
 
 export function Equipe() {
   const { db } = useStore();
+  const { pode } = useAuth();
   const [editando, setEditando] = useState<Profissional | 'novo' | null>(null);
   const desde = addDias(hoje(), -30);
   const lista = [...db.profissionais].sort((a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome));
@@ -16,7 +18,7 @@ export function Equipe() {
       <Cabecalho
         titulo="Equipe multidisciplinar"
         subtitulo={`${db.profissionais.filter((p) => p.ativo).length} profissionais ativos`}
-        acoes={<button className="btn primario" onClick={() => setEditando('novo')}>＋ Novo profissional</button>}
+        acoes={pode.gerenciarEquipe && <button className="btn primario" onClick={() => setEditando('novo')}>＋ Novo profissional</button>}
       />
       <Card>
         {lista.length === 0 ? (
@@ -40,7 +42,7 @@ export function Equipe() {
                       <td>{p.registro || '-'}</td>
                       <td>{pacientes}</td>
                       <td>{ss.filter((s) => s.data >= desde).length}</td>
-                      <td><button className="btn pequeno" onClick={() => setEditando(p)}>Editar</button></td>
+                      <td>{pode.gerenciarEquipe && <button className="btn pequeno" onClick={() => setEditando(p)}>Editar</button>}</td>
                     </tr>
                   );
                 })}

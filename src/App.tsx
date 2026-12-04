@@ -1,6 +1,10 @@
+import type { ReactNode } from 'react';
 import { AMBIENTE, VERSAO } from './ambiente';
+import { PERFIS_DEMO, useAuth } from './auth/AuthProvider';
+import { PAPEL_ROTULO, type Permissoes } from './auth/permissoes';
+import { Vazio } from './components/ui';
 import { Link, useRota } from './router';
-import { useStore } from './store';
+import { DataProvider, useStore } from './store';
 import { Painel } from './pages/Painel';
 import { Pacientes } from './pages/Pacientes';
 import { PacienteDetalhe } from './pages/PacienteDetalhe';
@@ -8,30 +12,48 @@ import { Equipe } from './pages/Equipe';
 import { SessaoForm } from './pages/SessaoForm';
 import { Relatorio } from './pages/Relatorio';
 import { Configuracoes } from './pages/Configuracoes';
+import { Usuarios } from './pages/Usuarios';
+import { Login, NovaSenha, SemAcesso } from './pages/Login';
+import { iniciais } from './utils';
 
-const MENU = [
-  { to: '/', rotulo: 'Painel', icone: '◎', ativo: (p: string[]) => p.length === 0 },
-  { to: '/pacientes', rotulo: 'Pacientes', icone: '☺', ativo: (p: string[]) => p[0] === 'pacientes' },
-  { to: '/sessoes/nova', rotulo: 'Nova sessão', icone: '＋', ativo: (p: string[]) => p[0] === 'sessoes' },
-  { to: '/equipe', rotulo: 'Equipe', icone: '⚕', ativo: (p: string[]) => p[0] === 'equipe' },
-  { to: '/relatorios', rotulo: 'Relatórios', icone: '▤', ativo: (p: string[]) => p[0] === 'relatorios' },
-  { to: '/config', rotulo: 'Dados', icone: '⚙', ativo: (p: string[]) => p[0] === 'config' },
+interface ItemMenu {
+  to: string;
+  rotulo: string;
+  icone: string;
+  ativo: (p: string[]) => boolean;
+  visivel: (pode: Permissoes) => boolean;
+}
+
+const MENU: ItemMenu[] = [
+  { to: '/', rotulo: 'Painel', icone: '◎', ativo: (p) => p.length === 0, visivel: (x) => x.equipe },
+  { to: '/pacientes', rotulo: 'Acompanhamento', icone: '☺', ativo: (p) => p[0] === 'pacientes' || p.length === 0, visivel: (x) => x.familia },
+  { to: '/pacientes', rotulo: 'Pacientes', icone: '☺', ativo: (p) => p[0] === 'pacientes', visivel: (x) => x.equipe },
+  { to: '/sessoes/nova', rotulo: 'Nova sessão', icone: '＋', ativo: (p) => p[0] === 'sessoes', visivel: (x) => x.registrarSessao },
+  { to: '/equipe', rotulo: 'Equipe', icone: '⚕', ativo: (p) => p[0] === 'equipe', visivel: (x) => x.equipe },
+  { to: '/relatorios', rotulo: 'Relatórios', icone: '▤', ativo: (p) => p[0] === 'relatorios', visivel: () => true },
+  { to: '/usuarios', rotulo: 'Usuários', icone: '⚿', ativo: (p) => p[0] === 'usuarios', visivel: (x) => x.gerenciarUsuarios },
+  { to: '/config', rotulo: 'Dados', icone: '⚙', ativo: (p) => p[0] === 'config', visivel: (x) => x.gerenciarDados },
 ];
 
 export function App() {
-  const { partes, query } = useRota();
-  const { carregando } = useStore();
+  const { carregando, perfil, pode, recuperandoSenha, modo } = useAuth();
 
-  let pagina;
-  if (carregando) pagina = <p>Carregando…</p>;
-  else if (partes[0] === 'pacientes' && partes[1]) pagina = <PacienteDetalhe id={partes[1]} aba={query.get('aba') ?? 'resumo'} />;
-  else if (partes[0] === 'pacientes') pagina = <Pacientes />;
-  else if (partes[0] === 'equipe') pagina = <Equipe />;
-  else if (partes[0] === 'sessoes')
-    pagina = <SessaoForm key={partes[1] + (query.get('paciente') ?? '')} id={partes[1] === 'nova' ? undefined : partes[1]} pacienteInicial={query.get('paciente') ?? ''} />;
-  else if (partes[0] === 'relatorios') pagina = <Relatorio pacienteInicial={query.get('paciente') ?? ''} />;
-  else if (partes[0] === 'config') pagina = <Configuracoes />;
-  else pagina = <Painel />;
+  if (carregando) return <p className="carregando-tela">Carregando…</p>;
+  if (recuperandoSenha) return <NovaSenha />;
+  if (modo === 'servidor' && !perfil) return <Login />;
+  if (!perfil || !pode.papel || pode.papel === 'pendente') return <SemAcesso />;
+
+  return (
+    <DataProvider perfil={perfil} key={perfil.id}>
+      <Layout />
+    </DataProvider>
+  );
+}
+
+function Layout() {
+  const { partes, query } = useRota();
+  const { perfil, pode, sair, modo, simular } = useAuth();
+  const { carregando, erro } = useStore();
 
   return (
     <div className="layout">
@@ -44,8 +66,8 @@ export function App() {
           </div>
         </div>
         <ul>
-          {MENU.map((m) => (
-            <li key={m.to}>
+          {MENU.filter((m) => m.visivel(pode)).map((m) => (
+            <li key={m.rotulo + m.to}>
               <Link to={m.to} className={m.ativo(partes) ? 'ativo' : ''}>
                 <span className="icone">{m.icone}</span>
                 {m.rotulo}
@@ -53,8 +75,26 @@ export function App() {
             </li>
           ))}
         </ul>
+        <div className="usuario">
+          <span className="avatar pequeno">{iniciais(perfil!.nome || perfil!.email)}</span>
+          <div className="usuario-info">
+            <strong>{perfil!.nome || perfil!.email}</strong>
+            <small>{PAPEL_ROTULO[perfil!.papel]}</small>
+          </div>
+          {modo === 'servidor' && (
+            <button className="btn fantasma sair" onClick={sair} title="Sair">Sair</button>
+          )}
+        </div>
+        {modo === 'demonstracao' && (
+          <label className="ver-como">
+            <span>Ver como (demonstração)</span>
+            <select value={perfil!.id} onChange={(e) => simular(e.target.value)}>
+              {PERFIS_DEMO.map((p) => <option key={p.id} value={p.id}>{PAPEL_ROTULO[p.papel]}</option>)}
+            </select>
+          </label>
+        )}
         <p className="aviso-prototipo">
-          Protótipo · dados salvos só neste navegador
+          {modo === 'demonstracao' ? 'Demonstração · dados só neste navegador' : 'Conectado ao servidor'}
           <br />
           Versão {VERSAO}
           {AMBIENTE !== 'producao' && ` · ${AMBIENTE}`}
@@ -66,8 +106,29 @@ export function App() {
             AMBIENTE DE TESTE · versão {VERSAO} · os dados aqui são separados da versão oficial
           </div>
         )}
-        {pagina}
+        {erro && <p className="erro">Erro ao carregar dados: {erro}</p>}
+        {carregando ? <p>Carregando…</p> : <Rotas partes={partes} query={query} />}
       </main>
     </div>
   );
+}
+
+function Rotas({ partes, query }: { partes: string[]; query: URLSearchParams }) {
+  const { pode } = useAuth();
+  const negado: ReactNode = <Vazio>Você não tem acesso a esta área.</Vazio>;
+  const [p0, p1] = partes;
+
+  if (p0 === 'pacientes' && p1) return <PacienteDetalhe id={p1} aba={query.get('aba') ?? 'resumo'} />;
+  if (p0 === 'pacientes') return <Pacientes />;
+  if (p0 === 'equipe') return pode.equipe ? <Equipe /> : negado;
+  if (p0 === 'sessoes') {
+    if (!pode.equipe) return negado;
+    const novo = p1 === 'nova';
+    if (novo && !pode.registrarSessao) return <Vazio>Seu usuário não está vinculado a um profissional da equipe. Peça ao administrador para fazer o vínculo.</Vazio>;
+    return <SessaoForm key={p1 + (query.get('paciente') ?? '')} id={novo ? undefined : p1} pacienteInicial={query.get('paciente') ?? ''} />;
+  }
+  if (p0 === 'relatorios') return <Relatorio pacienteInicial={query.get('paciente') ?? ''} />;
+  if (p0 === 'usuarios') return pode.gerenciarUsuarios ? <Usuarios /> : negado;
+  if (p0 === 'config') return pode.gerenciarDados ? <Configuracoes /> : negado;
+  return pode.familia ? <Pacientes /> : <Painel />;
 }

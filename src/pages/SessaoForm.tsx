@@ -3,13 +3,18 @@ import { useStore } from '../store';
 import { AREAS, ENGAJAMENTO_ROTULO, NIVEIS, PRESENCA_ROTULO, type AreaId } from '../constants';
 import { Cabecalho, Campo, Card, Vazio } from '../components/ui';
 import { Link, navegar } from '../router';
+import { useAuth } from '../auth/AuthProvider';
 import type { AvaliacaoMeta, Presenca, Sessao, Upsert } from '../types';
 import { hoje } from '../utils';
 
 export function SessaoForm({ id, pacienteInicial }: { id?: string; pacienteInicial: string }) {
   const { db, salvar, remover } = useStore();
+  const { pode, perfil } = useAuth();
   const existente = id ? db.sessoes.find((s) => s.id === id) : undefined;
-  const ativos = db.profissionais.filter((p) => p.ativo || p.id === existente?.profissionalId);
+  // Administrador escolhe qualquer profissional; o profissional registra sempre em seu próprio nome
+  const ativos = db.profissionais.filter((p) =>
+    pode.admin ? p.ativo || p.id === existente?.profissionalId : p.id === perfil?.profissionalId,
+  );
   const primeiroProf = ativos[0];
 
   const [f, setF] = useState<Upsert<Sessao>>(
@@ -32,6 +37,8 @@ export function SessaoForm({ id, pacienteInicial }: { id?: string; pacienteInici
   const set = <K extends keyof Sessao>(k: K, v: Sessao[K]) => setF((x) => ({ ...x, [k]: v }));
 
   if (id && !existente) return <Vazio>Sessão não encontrada.</Vazio>;
+  if (existente && !pode.editarSessao(existente)) return <Vazio>Você só pode editar as sessões registradas por você.</Vazio>;
+  if (!pode.admin && ativos.length === 0) return <Vazio>Seu usuário não está vinculado a um profissional ativo da equipe.</Vazio>;
   if (db.profissionais.length === 0)
     return <Vazio>Cadastre ao menos um profissional em <Link to="/equipe">Equipe</Link> antes de registrar sessões.</Vazio>;
 
@@ -84,7 +91,7 @@ export function SessaoForm({ id, pacienteInicial }: { id?: string; pacienteInici
               </select>
             </Campo>
             <Campo rotulo="Profissional">
-              <select required value={f.profissionalId} onChange={(e) => escolherProfissional(e.target.value)}>
+              <select required value={f.profissionalId} onChange={(e) => escolherProfissional(e.target.value)} disabled={!pode.admin}>
                 {ativos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
               </select>
             </Campo>

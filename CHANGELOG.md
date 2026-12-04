@@ -5,6 +5,17 @@ Formato: [versionamento semântico](https://semver.org/lang/pt-BR/) (MAIOR.MENOR
 ## [Não lançado]
 <!-- Anote aqui as mudanças que já estão na develop e ainda não viraram versão. -->
 
+### Adicionado
+- Login com e-mail e senha, primeiro acesso por convite e recuperação de senha.
+- Níveis de acesso: Administrador, Profissional e Responsável (usuário comum), com regras aplicadas no servidor.
+- Tela de Usuários: convidar pessoas, alterar nível de acesso, vincular profissional/pacientes e desativar contas.
+- Banco de dados no servidor (Supabase): todos os aparelhos veem os mesmos dados.
+- Modo demonstração com seletor “Ver como” para experimentar cada nível de acesso.
+
+### Alterado
+- Profissionais registram sessões sempre em seu próprio nome e só editam as próprias.
+- Responsáveis veem atividades, orientações e evolução nas metas, sem as anotações clínicas.
+
 ## [v0.1.0] – 2026-12-04
 Primeira versão do protótipo.
 

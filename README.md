@@ -71,6 +71,49 @@ Só então o link oficial muda.
 *Actions → Publicar (teste e produção) → Run workflow* e informe a versão (ex.: `v0.1.0`).
 Também pede aprovação.
 
+## Login e níveis de acesso
+
+| | Administrador | Profissional | Responsável (usuário comum) |
+|---|---|---|---|
+| Pacientes | vê, cria, edita, exclui | vê todos, cria e edita | vê só os vinculados a ele |
+| Sessões | registra e edita todas | registra em seu nome; edita só as próprias | vê atividades, orientações e nível nas metas (**sem** notas clínicas) |
+| Metas, progressão, relatórios | tudo | tudo | só leitura |
+| Equipe | gerencia | só vê | — |
+| Usuários e backup | gerencia | — | — |
+
+As regras valem **no servidor** (Row Level Security em [`supabase/schema.sql`](supabase/schema.sql)),
+não só na tela: mesmo quem tentar acessar o banco diretamente só recebe o que o papel permite.
+
+**Como as pessoas entram**
+1. O **primeiro** usuário a criar conta vira **administrador** automaticamente.
+2. O administrador vai em **Usuários → Convidar pessoa**, informa e-mail e nível de acesso
+   (e o vínculo: qual profissional da equipe é, ou quais pacientes o responsável acompanha).
+3. A pessoa abre o app → **Primeiro acesso: criar conta** com o mesmo e-mail → confirma pelo link do e-mail.
+4. Quem criar conta sem convite fica **aguardando liberação** (não vê nada) até o administrador definir o acesso.
+
+Sem Supabase configurado, o app roda em **modo demonstração**: sem login, dados no navegador
+e um seletor **“Ver como”** no menu para experimentar cada nível de acesso.
+
+## Configurar o servidor (Supabase)
+
+Use **dois projetos**: um para teste e outro para produção (o plano gratuito permite 2).
+
+1. Crie a conta em https://supabase.com e um projeto (ex.: `atendimentos-teste`, região *South America (São Paulo)*).
+   Guarde a senha do banco num local seguro.
+2. **SQL Editor → New query**: cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
+3. **Authentication → URL Configuration**:
+   - *Site URL*: o link do ambiente (teste: `https://raphadev9.github.io/app-atendimentos/teste/`)
+   - *Redirect URLs*: adicione o mesmo link e `http://localhost:5173/`
+4. **Project Settings → API**: copie a *Project URL* e a chave *publishable* (ou *anon public*).
+   Nunca use a chave *secret*/*service_role* no app.
+5. No GitHub: **Settings → Secrets and variables → Actions → Variables**, crie
+   `SUPABASE_URL_TESTE` e `SUPABASE_CHAVE_TESTE` (e depois `SUPABASE_URL_PRODUCAO` e `SUPABASE_CHAVE_PRODUCAO`).
+6. Para o `npm run dev` usar o servidor de teste: copie `.env.example` para `.env.local` e preencha.
+7. Abra o link e crie a primeira conta: ela será a de administrador.
+
+> O envio de e-mails do plano gratuito é limitado (poucos por hora). Para uso real,
+> configure um SMTP próprio em *Authentication → Emails → SMTP Settings*.
+
 ## O que já existe
 
 | Tela | Conteúdo |
@@ -120,12 +163,11 @@ As telas **nunca** acessam o armazenamento diretamente; elas usam `Repository`
 
 ## Antes de usar com pacientes reais (LGPD)
 
-Dados de saúde de crianças são **dados pessoais sensíveis** (LGPD, arts. 11 e 14). Este protótipo
-**não deve** guardar dados reais, porque não tem login, não criptografa e fica só no navegador. Na versão
-de produção, preveja:
+Dados de saúde de crianças são **dados pessoais sensíveis** (LGPD, arts. 11 e 14).
+Já existem: login individual, controle de acesso por perfil validado no servidor e criptografia
+em trânsito (HTTPS) e em repouso (Supabase). Antes de cadastrar pacientes reais, ainda faltam:
 
-- autenticação individual e controle de acesso por perfil;
-- criptografia em trânsito (HTTPS) e em repouso; hospedagem com servidores adequados;
+- revisar o contrato/termos do Supabase como operador de dados e a região do servidor;
 - **trilha de auditoria** (quem viu/alterou cada registro) e prontuário sem exclusão definitiva
   (as normas dos conselhos profissionais exigem guarda do prontuário por anos);
 - termo de consentimento do responsável legal e política de privacidade;

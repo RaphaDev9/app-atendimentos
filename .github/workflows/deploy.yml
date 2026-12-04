@@ -76,17 +76,28 @@ jobs:
           cache: npm
           cache-dependency-path: '*/package-lock.json'
 
+      # Servidor (Supabase) de cada ambiente: variáveis do repositório em
+      # Settings → Secrets and variables → Actions → Variables.
+      # Sem elas, o site roda em modo demonstração (sem login, dados no navegador).
       - name: Build da produção
         working-directory: prod
+        env:
+          VITE_AMBIENTE: producao
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL_PRODUCAO }}
+          VITE_SUPABASE_CHAVE_PUBLICA: ${{ vars.SUPABASE_CHAVE_PRODUCAO }}
         run: |
           npm ci
-          VITE_AMBIENTE=producao VITE_VERSAO="$(git describe --tags --always)" npm run build
+          VITE_VERSAO="$(git describe --tags --always)" npm run build
 
       - name: Build do teste
         working-directory: teste
+        env:
+          VITE_AMBIENTE: teste
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL_TESTE }}
+          VITE_SUPABASE_CHAVE_PUBLICA: ${{ vars.SUPABASE_CHAVE_TESTE }}
         run: |
           npm ci
-          VITE_AMBIENTE=teste VITE_VERSAO="develop-$(git rev-parse --short HEAD)" npm run build
+          VITE_VERSAO="develop-$(git rev-parse --short HEAD)" npm run build
 
       - name: Montar o site (produção na raiz, teste em /teste/)
         run: |
