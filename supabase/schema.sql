@@ -117,6 +117,20 @@ language sql stable security definer set search_path = public as $$
   select coalesce(public.meu_papel() in ('admin', 'profissional'), false)
 $$;
 
+-- ---------- Acesso pela API --------------------------------------------
+-- Libera as tabelas para usuários logados (o QUE cada um vê é decidido pelas regras abaixo).
+-- Explícito para funcionar mesmo se "Grant API access to new tables automatically" estiver desligado.
+-- Visitantes sem login (anon) não recebem acesso a nada.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on
+  public.profissionais, public.pacientes, public.metas, public.sessoes, public.perfis, public.convites
+  to authenticated;
+revoke all on
+  public.profissionais, public.pacientes, public.metas, public.sessoes, public.perfis, public.convites
+  from anon;
+grant execute on function public.meu_papel(), public.meu_profissional_id(), public.meus_pacientes(), public.eh_equipe()
+  to authenticated;
+
 -- ---------- Regras de acesso (Row Level Security) ----------------------
 
 alter table public.profissionais enable row level security;
